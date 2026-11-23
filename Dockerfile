@@ -1,10 +1,12 @@
 FROM php:8.4-apache
 
+ENV DEBIAN_FRONTEND=noninteractive
+
 # Habilitar módulos de Apache necesarios para Laravel
 RUN a2enmod rewrite headers
 
-# Instalar dependencias del sistema
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Actualizar paquetes base del SO (incluye parches de Debian y Chromium) e instalar dependencias
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     git curl zip unzip \
     chromium \
     libpng-dev libjpeg-dev libfreetype6-dev \
