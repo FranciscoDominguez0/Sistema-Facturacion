@@ -62,7 +62,7 @@ El envío usa el SMTP configurado en `.env` (`MAIL_*`).
 Los correos de factura y de restablecimiento de contraseña se encolan (`QUEUE_CONNECTION=database`) para que la interfaz responda al instante. Necesitan un worker:
 
 - **Local:** `php artisan queue:work` (o `php artisan queue:listen` mientras desarrollas).
-- **Docker:** el servicio `worker` de `compose.yaml` ya ejecuta `queue:work`.
+- **Docker:** Supervisor, dentro del contenedor `app`, ejecuta Apache y el worker de colas (`docker/supervisor/supervisord.conf`).
 - Si el worker no está corriendo, los correos quedan pendientes en la tabla `jobs` y no salen.
 
 ## PDF de facturas

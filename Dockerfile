@@ -7,7 +7,7 @@ RUN a2enmod rewrite headers
 
 # Actualizar paquetes base del SO (incluye parches de Debian y Chromium) e instalar dependencias
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-    git curl zip unzip \
+    git curl zip unzip supervisor \
     chromium \
     libpng-dev libjpeg-dev libfreetype6-dev \
     libpq-dev libicu-dev libzip-dev \
@@ -51,9 +51,12 @@ COPY docker/apache/laravel.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
+# Supervisor: Apache + worker de colas en un mismo contenedor
+COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
 WORKDIR /var/www/html
 
 EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["apache2-foreground"]
+CMD ["supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

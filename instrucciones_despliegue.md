@@ -75,7 +75,7 @@ docker compose up -d --build
 ```
 *Nota: La primera vez tardará un par de minutos mientras descarga las imágenes de Linux y compila las dependencias.*
 
-Esto levanta la aplicación, la base de datos y el **worker de colas** (`vigifact_worker`), que envía en segundo plano los correos de facturas y de restablecimiento de contraseña. Si el worker no está corriendo, esos correos quedan pendientes en la tabla `jobs`.
+Dentro del contenedor `app`, **Supervisor** levanta Apache y el **worker de colas** (ver `docker/supervisor/supervisord.conf`), que envía en segundo plano los correos de facturas y de restablecimiento de contraseña. Si el worker está caído, Supervisor lo reinicia; si no hay worker, esos correos quedan pendientes en la tabla `jobs`.
 
 ---
 
@@ -148,13 +148,42 @@ En tu Nginx Proxy Manager, configura tu dominio así:
 
 ## 📝 Resumen de Mantenimiento
 
-- **Ver logs del sistema:** `docker compose logs -f`
-- **Ver logs del worker de correos:** `docker compose logs -f worker`
+- **Ver logs del sistema (web + worker):** `docker compose logs -f app`
+- **Estado de los procesos internos:** `docker compose exec app supervisorctl status`
+- **Reiniciar solo el worker de correos:** `docker compose exec app supervisorctl restart queue-worker`
 - **Apagar el sistema:** `docker compose down`
 - **Reiniciar el sistema:** `docker compose restart`
-- **Actualizar el sistema (después de un git pull):**
-  ```bash
-  docker compose up -d --build
-  docker compose exec app php artisan migrate --force
-  docker compose exec app php artisan optimize
-  ```
+
+### Actualizar el sistema después de un `git pull`
+
+Ejecuta en el servidor, desde la carpeta del proyecto:
+
+```bash
+# 1. Traer los cambios
+git pull
+
+# 2. Recrear el contenedor (--build recompila la imagen si cambió el Dockerfile).
+#    --remove-orphans borra el antiguo contenedor vigifact_worker de despliegues previos.
+docker compose down --remove-orphans
+docker compose up -d --build
+
+# 3. Dependencias PHP y assets
+docker compose exec app composer install --no-dev --optimize-autoloader
+docker compose exec app npm install
+docker compose exec app npm run build
+
+# 4. Base de datos y cachés
+docker compose exec app php artisan migrate --force
+docker compose exec app php artisan optimize
+
+# 5. Reiniciar el worker para que cargue el código nuevo (mantiene la cola)
+docker compose exec app supervisorctl restart queue-worker
+
+# 6. Comprobar que Apache y el worker están corriendo
+docker compose exec app supervisorctl status
+docker compose logs -f app
+```
+
+> [!IMPORTANT]
+> Si el `.env` cambió, ejecuta `docker compose exec app php artisan optimize:clear` antes de `optimize`.
+> El worker de colas mantiene el código en memoria: reinícialo tras cada despliegue o los correos seguirán saliendo con la versión anterior.
