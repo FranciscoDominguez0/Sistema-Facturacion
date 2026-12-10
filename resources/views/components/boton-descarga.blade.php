@@ -24,6 +24,6 @@
 @endphp
 
 <a href="{{ $href }}"
-    {{ $attributes->merge(['class' => $menu ? $clases : 'inline-flex items-center gap-2 rounded-lg shadow-sm whitespace-nowrap transition-colors '.$clases]) }}>
+    {{ $attributes->merge(['class' => $menu ? $clases : 'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium shadow-sm whitespace-nowrap transition-colors '.$clases]) }}>
     {{ $slot }}
 </a>
