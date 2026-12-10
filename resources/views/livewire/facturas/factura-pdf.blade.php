@@ -32,13 +32,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 md:justify-end">
-            <button wire:click="enviarPorCorreo" type="button"
-                class="h-10 px-4 border border-slate-200 text-sm font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 hover:border-slate-300 transition-colors inline-flex items-center gap-2 shadow-sm whitespace-nowrap">
+            <button wire:click="enviarPorCorreo" type="button" wire:loading.attr="disabled" wire:target="enviarPorCorreo"
+                class="h-10 px-4 border border-slate-200 text-sm font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 hover:border-slate-300 transition-colors inline-flex items-center gap-2 shadow-sm whitespace-nowrap disabled:opacity-60">
                 <span class="material-symbols-outlined text-[18px] text-slate-500">mail</span>
-                Enviar por correo
+                <span wire:loading.remove wire:target="enviarPorCorreo">Enviar por correo</span>
+                <span wire:loading wire:target="enviarPorCorreo">Enviando...</span>
             </button>
 
-            <button type="button" x-data="{}" @click="$refs.pdfIframe.contentWindow.print()"
+            <button type="button" x-data="{}" @click="document.getElementById('pdfPreviewFrame')?.contentWindow?.print()"
                 class="h-10 px-4 border border-slate-200 text-sm font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 hover:border-slate-300 transition-colors inline-flex items-center gap-2 shadow-sm whitespace-nowrap">
                 <span class="material-symbols-outlined text-[18px] text-slate-500">print</span>
                 Imprimir
@@ -50,6 +51,19 @@
             </x-boton-descarga>
         </div>
     </div>
+
+    @if (! $factura->cliente?->email)
+        <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+            <span class="material-symbols-outlined text-[18px]">warning</span>
+            <p>
+                Este cliente no tiene correo electrónico registrado.
+                @can('clientes.editar')
+                    <a href="{{ route('clientes.edit', $factura->cliente_id) }}" class="font-semibold underline">Agrégalo en el cliente</a>
+                @endcan
+                para poder enviar la factura.
+            </p>
+        </div>
+    @endif
 
     <!-- Vista previa del PDF: ocupa toda la pantalla disponible -->
     <div x-data="{ loaded: false }" class="relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style="min-height: 650px;">
@@ -98,7 +112,7 @@
             </div>
         </div>
 
-        <iframe x-ref="pdfIframe" src="{{ route('facturas.preview', $factura->id) }}"
+        <iframe id="pdfPreviewFrame" x-ref="pdfIframe" src="{{ route('facturas.preview', $factura->id) }}"
             @load="loaded = true"
             style="width: 100%; height: calc(100vh - 13rem); min-height: 650px;"
             class="bg-white block relative z-0"
