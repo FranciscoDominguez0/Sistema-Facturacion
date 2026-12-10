@@ -32,7 +32,11 @@ class LoginForm extends Form
         $this->validate();
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only(['email', 'password']), $this->remember)) {
+        // activo => true impide iniciar sesión a cuentas desactivadas.
+        $credenciales = $this->only(['email', 'password']);
+        $credenciales['activo'] = true;
+
+        if (! Auth::attempt($credenciales, $this->remember)) {
             RateLimiter::hit($this->throttleKey(), $this->decaySeconds());
 
             // Limpia la contraseña para evitar dejarla en el formulario

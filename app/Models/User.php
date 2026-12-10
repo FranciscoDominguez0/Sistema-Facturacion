@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -30,12 +31,29 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'activo' => 'boolean',
         ];
     }
 
     public function vendedor()
     {
         return $this->hasOne(Vendedor::class);
+    }
+
+    /**
+     * Facturas emitidas por este usuario (como vendedor).
+     */
+    public function facturas(): HasMany
+    {
+        return $this->hasMany(Factura::class, 'vendedor_id');
+    }
+
+    /**
+     * Gastos registrados por este usuario.
+     */
+    public function gastosRegistrados(): HasMany
+    {
+        return $this->hasMany(Gasto::class, 'registrado_por');
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Livewire\Roles;
 
 use App\Livewire\Forms\UsuarioForm;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -85,15 +86,33 @@ class UsuarioIndex extends Component
     {
         $this->authorize('usuarios.eliminar');
 
-        if ($this->usuarioAEliminarId && $this->usuarioAEliminarId !== auth()->id()) {
-            User::findOrFail($this->usuarioAEliminarId)->delete();
-            $this->dispatch('toast', message: 'Usuario eliminado exitosamente.', type: 'success');
-        } else {
-            $this->dispatch('toast', message: 'No puedes eliminarte a ti mismo.', type: 'error');
+        $usuario = $this->usuarioAEliminarId ? User::find($this->usuarioAEliminarId) : null;
+
+        if (! $usuario) {
+            $this->cerrarModalEliminar();
+
+            return;
         }
 
-        $this->modalEliminarVisible = false;
-        $this->usuarioAEliminarId = null;
+        if ((int) $usuario->id === (int) auth()->id()) {
+            $this->dispatch('toast', message: 'No puedes eliminarte a ti mismo.', type: 'error');
+        } else {
+            try {
+                if ($this->tieneHistorial($usuario)) {
+                    // No se borra: se conserva la trazabilidad de facturas y gastos.
+                    $usuario->update(['activo' => false]);
+                    $this->dispatch('toast', message: 'El usuario tiene facturas o gastos asociados: se desactivó para conservar el historial.', type: 'info');
+                } else {
+                    $usuario->delete();
+                    $this->dispatch('toast', message: 'Usuario eliminado exitosamente.', type: 'success');
+                }
+            } catch (QueryException $e) {
+                report($e);
+                $this->dispatch('toast', message: 'No se pudo eliminar el usuario porque tiene registros asociados.', type: 'error');
+            }
+        }
+
+        $this->cerrarModalEliminar();
     }
 
     public function seleccionarTodos()
@@ -115,13 +134,49 @@ class UsuarioIndex extends Component
     {
         $this->authorize('usuarios.eliminar');
 
-        $ids = array_filter($this->seleccionados, fn ($id) => (int) $id !== auth()->id());
-        $cantidad = User::whereIn('id', $ids)->delete();
+        $ids = array_filter($this->seleccionados, fn ($id) => (int) $id !== (int) auth()->id());
+        $eliminados = 0;
+        $desactivados = 0;
+
+        foreach (User::whereIn('id', $ids)->get() as $usuario) {
+            try {
+                if ($this->tieneHistorial($usuario)) {
+                    $usuario->update(['activo' => false]);
+                    $desactivados++;
+                } else {
+                    $usuario->delete();
+                    $eliminados++;
+                }
+            } catch (QueryException $e) {
+                report($e);
+            }
+        }
 
         $this->seleccionados = [];
         $this->modalEliminarMasivoVisible = false;
 
-        $this->dispatch('toast', message: $cantidad ? "Se eliminaron {$cantidad} usuario(s)." : 'No puedes eliminarte a ti mismo.', type: $cantidad ? 'success' : 'error');
+        $mensaje = match (true) {
+            $eliminados > 0 && $desactivados > 0 => "Se eliminaron {$eliminados} usuario(s) y se desactivaron {$desactivados} con historial.",
+            $eliminados > 0 => "Se eliminaron {$eliminados} usuario(s).",
+            $desactivados > 0 => "Se desactivaron {$desactivados} usuario(s) con historial.",
+            default => 'No hay usuarios para eliminar (o solo te seleccionaste a ti mismo).',
+        };
+
+        $this->dispatch('toast', message: $mensaje, type: ($eliminados + $desactivados) > 0 ? 'success' : 'error');
+    }
+
+    /**
+     * Un usuario con facturas o gastos no puede borrarse sin romper el historial.
+     */
+    private function tieneHistorial(User $usuario): bool
+    {
+        return $usuario->facturas()->exists() || $usuario->gastosRegistrados()->exists();
+    }
+
+    private function cerrarModalEliminar(): void
+    {
+        $this->modalEliminarVisible = false;
+        $this->usuarioAEliminarId = null;
     }
 
     public function guardarUsuario()

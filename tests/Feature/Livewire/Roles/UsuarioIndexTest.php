@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire\Roles;
 
 use App\Livewire\Roles\UsuarioIndex;
+use App\Models\Factura;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -57,6 +58,45 @@ class UsuarioIndexTest extends TestCase
             ->assertDispatched('toast');
 
         $this->assertDatabaseMissing('users', ['id' => $userAEliminar->id]);
+    }
+
+    public function test_usuario_con_facturas_se_desactiva_en_lugar_de_eliminarse()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('usuarios.ver');
+        $user->givePermissionTo('usuarios.eliminar');
+
+        $vendedor = User::factory()->create();
+        Factura::factory()->create(['vendedor_id' => $vendedor->id]);
+
+        Livewire::actingAs($user)
+            ->test(UsuarioIndex::class)
+            ->call('confirmarEliminacion', $vendedor->id)
+            ->call('eliminarUsuario')
+            ->assertDispatched('toast', type: 'info');
+
+        // Se conserva el usuario (historial) pero queda sin acceso.
+        $this->assertDatabaseHas('users', ['id' => $vendedor->id, 'activo' => false]);
+    }
+
+    public function test_eliminacion_masiva_desactiva_usuarios_con_historial()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('usuarios.ver');
+        $user->givePermissionTo('usuarios.eliminar');
+
+        $sinHistorial = User::factory()->create();
+        $conHistorial = User::factory()->create();
+        Factura::factory()->create(['vendedor_id' => $conHistorial->id]);
+
+        Livewire::actingAs($user)
+            ->test(UsuarioIndex::class)
+            ->set('seleccionados', [$sinHistorial->id, $conHistorial->id])
+            ->call('eliminarSeleccionados')
+            ->assertDispatched('toast');
+
+        $this->assertDatabaseMissing('users', ['id' => $sinHistorial->id]);
+        $this->assertDatabaseHas('users', ['id' => $conHistorial->id, 'activo' => false]);
     }
 
     public function test_elimina_usuarios_seleccionados()

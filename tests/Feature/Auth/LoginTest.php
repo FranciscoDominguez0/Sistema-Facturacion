@@ -187,6 +187,24 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Un usuario desactivado no puede iniciar sesión aunque su contraseña
+     * sea correcta (mismo mensaje genérico, sin revelar el motivo).
+     */
+    public function test_un_usuario_inactivo_no_puede_iniciar_sesion(): void
+    {
+        $user = User::factory()->create(['activo' => false]);
+
+        Livewire::test(Login::class)
+            ->set('form.email', $user->email)
+            ->set('form.password', 'password')
+            ->call('login')
+            ->assertHasErrors('form.email')
+            ->assertNoRedirect();
+
+        $this->assertGuest();
+    }
+
     // =====================================================================
     // Checkbox "Recordarme"
     // =====================================================================

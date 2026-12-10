@@ -69,14 +69,6 @@
                             {{ auth()->user()->created_at?->translatedFormat('M Y') ?? '—' }}
                         </p>
                     </div>
-                    <div class="h-8 w-px bg-slate-200"></div>
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Correo</p>
-                        <p class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold {{ auth()->user()->email_verified_at ? 'text-emerald-600' : 'text-amber-600' }}">
-                            <span class="material-symbols-outlined text-[16px]">{{ auth()->user()->email_verified_at ? 'verified' : 'pending' }}</span>
-                            {{ auth()->user()->email_verified_at ? 'Verificado' : 'Sin verificar' }}
-                        </p>
-                    </div>
                 </div>
             </div>
         </div>

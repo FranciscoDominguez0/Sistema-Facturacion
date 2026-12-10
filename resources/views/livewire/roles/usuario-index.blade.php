@@ -55,7 +55,12 @@
                         <input type="checkbox" value="{{ $usuario->id }}" wire:model.live="seleccionados" class="rounded border-slate-300 text-slate-900 shadow-sm cursor-pointer">
                     </td>
                     <td class="py-4 px-4 text-blue-600 font-medium">
-                        {{ $usuario->name }}
+                        <span class="inline-flex items-center gap-2">
+                            {{ $usuario->name }}
+                            @if (! $usuario->activo)
+                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Inactivo</span>
+                            @endif
+                        </span>
                     </td>
                     <td class="py-4 px-4 text-slate-700">
                         {{ $usuario->email }}
@@ -218,7 +223,7 @@
     <!-- Modal Eliminar Usuario -->
     <x-modal-danger show="modalEliminarVisible" title="Eliminar Usuario" maxWidth="sm">
         <p class="text-sm text-slate-600">
-            ¿Estás seguro de que deseas eliminar este usuario? Esta acción es irreversible y el usuario perderá todo el acceso al sistema.
+            ¿Estás seguro de que deseas eliminar este usuario? Si tiene facturas o gastos asociados <strong>se desactivará</strong> en lugar de borrarse para conservar el historial. Si no, se eliminará de forma permanente y perderá todo el acceso al sistema.
         </p>
         
         <div class="mt-6 flex justify-end gap-4 pt-4 border-t border-slate-50">
@@ -235,7 +240,7 @@
     <!-- Modal Eliminar Usuarios Seleccionados -->
     <x-modal-danger show="modalEliminarMasivoVisible" title="Eliminar Usuarios" maxWidth="sm">
         <p class="text-sm text-slate-600">
-            ¿Estás seguro de que deseas eliminar los <strong>{{ count($seleccionados) }}</strong> usuario(s) seleccionados? Esta acción es irreversible.
+            ¿Estás seguro de que deseas eliminar los <strong>{{ count($seleccionados) }}</strong> usuario(s) seleccionados? Los que tengan facturas o gastos asociados <strong>se desactivarán</strong> en lugar de borrarse para conservar el historial.
         </p>
         
         <div class="mt-6 flex justify-end gap-4 pt-4 border-t border-slate-50">
