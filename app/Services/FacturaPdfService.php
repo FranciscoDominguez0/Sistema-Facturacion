@@ -16,7 +16,6 @@ class FacturaPdfService
         $empresa = $empresa ?? Empresa::actual();
         $factura->loadMissing(['cliente', 'vendedor', 'items']);
 
-        // Renderizamos la nueva vista factura-pdf (aún por crear)
         return view('factura-pdf', compact('factura', 'empresa'))->render();
     }
 
@@ -27,11 +26,24 @@ class FacturaPdfService
     {
         $html = $this->renderizarHtml($factura, $empresa);
 
-        return Browsershot::html($html)
+        $shot = Browsershot::html($html)
             ->noSandbox()
             ->format('A4')
             ->margins(0, 0, 0, 0)
-            ->showBackground()
-            ->pdf();
+            ->showBackground();
+
+        // En Docker Puppeteer encuentra Chromium y Node solo. En local se
+        // pueden indicar rutas explícitas desde el .env.
+        if ($chrome = config('services.browsershot.chrome_path')) {
+            $shot->setChromePath($chrome);
+        }
+        if ($node = config('services.browsershot.node_binary')) {
+            $shot->setNodeBinary($node);
+        }
+        if ($npm = config('services.browsershot.npm_binary')) {
+            $shot->setNpmBinary($npm);
+        }
+
+        return $shot->pdf();
     }
 }

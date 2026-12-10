@@ -51,8 +51,12 @@ class ResetPassword extends Component
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            session()->flash('status', __($status));
+            session()->flash('status', 'Tu contraseña se restableció correctamente. Ya puedes iniciar sesión.');
             $this->redirectRoute('login', navigate: true);
+        } elseif ($status === Password::RESET_THROTTLED) {
+            throw ValidationException::withMessages([
+                'email' => ['Espera unos minutos antes de volver a intentarlo.'],
+            ]);
         } else {
             throw ValidationException::withMessages([
                 'email' => [__($status)],

@@ -163,10 +163,12 @@ class FacturaService
     {
         $factura->loadMissing('cliente');
 
-        if (! $factura->cliente->email) {
+        if (! $factura->cliente?->email) {
             return false;
         }
 
+        // Envío síncrono: el usuario recibe el resultado inmediatamente y no
+        // depende de que haya un worker de colas corriendo.
         Mail::to($factura->cliente->email)->send(new FacturaMail($factura));
 
         return true;
@@ -234,6 +236,14 @@ class FacturaService
      */
     private function obtenerOCrearEmpresaPorDefecto(): Empresa
     {
+        // Advisory lock de PostgreSQL: serializa esta sección entre
+        // transacciones concurrentes. Evita que dos peticiones creen la
+        // empresa por defecto a la vez o repitan el correlativo cuando
+        // todavía no existe ninguna fila que bloquear con lockForUpdate.
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('SELECT pg_advisory_xact_lock(20260813)');
+        }
+
         $empresa = Empresa::lockForUpdate()->first();
 
         if (! $empresa) {

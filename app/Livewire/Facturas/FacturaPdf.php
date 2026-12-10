@@ -19,8 +19,17 @@ class FacturaPdf extends Component
 
     public function enviarPorCorreo()
     {
-        if (! app(FacturaService::class)->enviarPorCorreo($this->factura)) {
+        if (! $this->factura->cliente?->email) {
             $this->dispatch('toast', message: 'El cliente no tiene correo electrónico registrado.', type: 'error');
+
+            return;
+        }
+
+        try {
+            app(FacturaService::class)->enviarPorCorreo($this->factura);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('toast', message: 'No se pudo enviar el correo. Revisa la configuración SMTP (MAIL_*) en el .env.', type: 'error');
 
             return;
         }

@@ -19,10 +19,24 @@ class ForgotPassword extends Component
             'email' => ['required', 'string', 'email'],
         ]);
 
-        // Ignoramos el estado de retorno para evitar enumeración de usuarios
-        Password::broker()->sendResetLink(['email' => $this->email]);
+        try {
+            $status = Password::broker()->sendResetLink(['email' => $this->email]);
+        } catch (\Throwable $e) {
+            // El fallo suele ser de configuración SMTP, no del usuario.
+            report($e);
+            $this->addError('email', 'No se pudo enviar el correo de recuperación. Revisa la configuración de correo e inténtalo de nuevo.');
 
-        // Mensaje genérico por seguridad (User Enumeration prevention)
+            return;
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            $this->addError('email', 'Espera unos minutos antes de volver a solicitar el enlace.');
+
+            return;
+        }
+
+        // Mensaje genérico por seguridad (User Enumeration prevention):
+        // se muestra igual exista o no la cuenta.
         $this->status = 'Si el correo existe en nuestro sistema, te hemos enviado un enlace para restablecer la contraseña.';
         $this->email = '';
     }

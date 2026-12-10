@@ -39,8 +39,8 @@ class ProductoIndex extends Component
             ->with('impuesto')
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('nombre', 'ilike', '%'.$this->escapeLike($this->search).'%')
-                        ->orWhere('codigo', 'ilike', '%'.$this->escapeLike($this->search).'%');
+                    $q->whereLike('nombre', '%'.$this->escapeLike($this->search).'%')
+                        ->orWhereLike('codigo', '%'.$this->escapeLike($this->search).'%');
                 });
             })
             ->when($this->filtroEstado !== 'Todos', function ($query) {

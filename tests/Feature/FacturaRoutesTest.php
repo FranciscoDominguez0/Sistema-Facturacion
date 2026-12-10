@@ -82,12 +82,16 @@ class FacturaRoutesTest extends TestCase
     }
 
     /**
-     * El listado de facturas está disponible para cualquier usuario
-     * autenticado (no exige permiso de ver).
+     * El listado de facturas exige el permiso facturas.ver, igual que el
+     * resto de rutas del módulo.
      */
-    public function test_el_listado_esta_disponible_para_cualquier_usuario_autenticado(): void
+    public function test_el_listado_requiere_el_permiso_de_ver(): void
     {
         $usuario = User::factory()->create();
+
+        $this->actingAs($usuario)->get(route('facturas'))->assertForbidden();
+
+        $usuario->givePermissionTo('facturas.ver');
 
         $this->actingAs($usuario)->get(route('facturas'))->assertOk();
     }

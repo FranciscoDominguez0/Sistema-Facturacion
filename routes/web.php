@@ -60,6 +60,7 @@ Route::middleware(['auth', PreventBackHistory::class])->group(function () {
         ->name('productos.edit');
 
     Route::get('facturas', FacturaIndex::class)
+        ->middleware('can:facturas.ver')
         ->name('facturas');
 
     Route::get('facturas/crear', FacturaForm::class)
@@ -95,6 +96,7 @@ Route::middleware(['auth', PreventBackHistory::class])->group(function () {
         ->middleware('can:gastos.editar');
 
     Route::get('empresa', EmpresaForm::class)
+        ->middleware('can:empresa.gestionar')
         ->name('empresa');
 
     Route::get('usuarios', UsuarioIndex::class)

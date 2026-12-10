@@ -70,7 +70,7 @@ class ImpuestoIndex extends Component
 
     public function getIdsPaginaProperty()
     {
-        return Impuesto::where('nombre', 'ilike', '%'.$this->search.'%')
+        return Impuesto::whereLike('nombre', '%'.$this->search.'%')
             ->pluck('id')
             ->toArray();
     }
@@ -103,7 +103,7 @@ class ImpuestoIndex extends Component
     #[Layout('layouts.app')]
     public function render()
     {
-        $impuestos = Impuesto::where('nombre', 'ilike', '%'.$this->search.'%')
+        $impuestos = Impuesto::whereLike('nombre', '%'.$this->search.'%')
             ->orderBy('id', 'desc')
             ->paginate(config('paginacion.por_pagina_impuestos'));
 

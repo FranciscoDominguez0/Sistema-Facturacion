@@ -58,10 +58,14 @@ class Factura extends Model
     public function scopeBuscar($query, $search)
     {
         if (strlen($search) > 0) {
-            $query->where('numero_factura', 'ilike', '%'.$search.'%')
-                ->orWhereHas('cliente', function ($q) use ($search) {
-                    $q->where('nombre', 'ilike', '%'.$search.'%');
-                });
+            // whereLike es insensible a mayúsculas por defecto y funciona en
+            // PostgreSQL (ILIKE), MySQL y SQLite sin SQL específico del motor.
+            $query->where(function ($q) use ($search) {
+                $q->whereLike('numero_factura', '%'.$search.'%')
+                    ->orWhereHas('cliente', function ($q) use ($search) {
+                        $q->whereLike('nombre', '%'.$search.'%');
+                    });
+            });
         }
     }
 }

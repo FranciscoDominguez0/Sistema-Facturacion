@@ -160,7 +160,7 @@ class FacturaForm extends Component
         $this->form->eliminarLinea($index);
     }
 
-    public function updated($property, $value)
+    public function updated(string $property, mixed $value): void
     {
         // Sincronizar el cliente seleccionado en el form object
         if ($property === 'cliente_id') {
@@ -169,54 +169,88 @@ class FacturaForm extends Component
             return;
         }
 
-        if (str_starts_with($property, 'form.items') || $property === 'form.descuento_porcentaje') {
-            if (str_ends_with($property, '.producto_id')) {
-                preg_match('/form\.items\.(\d+)\.producto_id/', $property, $matches);
-                if (isset($matches[1])) {
-                    $index = $matches[1];
-                    if ($value === 'nuevo_producto') {
-                        $this->form->items[$index]['producto_id'] = null;
-                        $this->linea_producto_actual = $index;
-                        $this->mostrarModalProducto = true;
-                    } elseif ($value) {
-                        $producto = Producto::with('impuesto')->find($value);
-                        if ($producto) {
-                            $this->form->items[$index]['precio_unitario'] = $producto->precio;
-                            // Descuento configurado en el producto (0 si no lleva).
-                            $this->form->items[$index]['descuento_porcentaje'] = $producto->descuento_porcentaje ?? 0;
-                            $this->form->items[$index]['impuesto_id'] = $producto->impuesto_id;
-                            $this->form->items[$index]['impuesto_nombre'] = $producto->impuesto ? $producto->impuesto->nombre : null;
-                            $this->form->items[$index]['impuesto_porcentaje'] = $producto->impuesto ? $producto->impuesto->porcentaje : 0;
-                        }
-                    } else {
-                        $this->form->items[$index]['precio_unitario'] = 0;
-                    }
-                }
-            } elseif (str_ends_with($property, '.impuesto_id')) {
-                preg_match('/form\.items\.(\d+)\.impuesto_id/', $property, $matches);
-                if (isset($matches[1])) {
-                    $index = $matches[1];
-                    // Cada línea tiene su propio impuesto: al cambiarlo se actualizan
-                    // el nombre y porcentaje (null = producto exento).
-                    $impuesto = $value ? Impuesto::find($value) : null;
-                    $this->form->items[$index]['impuesto_id'] = $impuesto?->id;
-                    $this->form->items[$index]['impuesto_nombre'] = $impuesto?->nombre;
-                    $this->form->items[$index]['impuesto_porcentaje'] = $impuesto?->porcentaje ?? 0;
-                }
-            } elseif (str_ends_with($property, '.descuento_porcentaje')) {
-                preg_match('/form\.items\.(\d+)\.descuento_porcentaje/', $property, $matches);
-                if (isset($matches[1])) {
-                    // El selector de descuento entrega el porcentaje como texto.
-                    $this->form->items[$matches[1]]['descuento_porcentaje'] = floatval($value ?: 0);
-                }
+        if ($property === 'form.vendedor_id') {
+            if ($value === 'nuevo_vendedor') {
+                $this->form->vendedor_id = null;
+                $this->mostrarModalVendedor = true;
             }
-            $this->form->recalcularTotales();
+
+            return;
         }
 
-        if ($property === 'form.vendedor_id' && $value === 'nuevo_vendedor') {
-            $this->form->vendedor_id = null;
-            $this->mostrarModalVendedor = true;
+        if ($property === 'form.descuento_porcentaje') {
+            $this->form->recalcularTotales();
+
+            return;
         }
+
+        if (! str_starts_with($property, 'form.items.')) {
+            return;
+        }
+
+        // Ruta con forma: form.items.<indice>.<campo>
+        $partes = explode('.', $property);
+        if (count($partes) < 4 || ! is_numeric($partes[2])) {
+            return;
+        }
+
+        $index = (int) $partes[2];
+
+        match ($partes[3]) {
+            'producto_id' => $this->actualizarProductoLinea($index, $value),
+            'impuesto_id' => $this->actualizarImpuestoLinea($index, $value),
+            'descuento_porcentaje' => $this->form->items[$index]['descuento_porcentaje'] = floatval($value ?: 0),
+            default => null,
+        };
+
+        $this->form->recalcularTotales();
+    }
+
+    /**
+     * Aplica a la línea el precio, descuento e impuesto del producto elegido.
+     * El valor especial "nuevo_producto" abre el modal de creación rápida.
+     */
+    private function actualizarProductoLinea(int $index, mixed $value): void
+    {
+        if ($value === 'nuevo_producto') {
+            $this->form->items[$index]['producto_id'] = null;
+            $this->linea_producto_actual = $index;
+            $this->mostrarModalProducto = true;
+
+            return;
+        }
+
+        if (! $value) {
+            $this->form->items[$index]['precio_unitario'] = 0;
+
+            return;
+        }
+
+        $producto = Producto::with('impuesto')->find($value);
+
+        if (! $producto) {
+            return;
+        }
+
+        $this->form->items[$index]['precio_unitario'] = $producto->precio;
+        // Descuento configurado en el producto (0 si no lleva).
+        $this->form->items[$index]['descuento_porcentaje'] = $producto->descuento_porcentaje ?? 0;
+        $this->form->items[$index]['impuesto_id'] = $producto->impuesto_id;
+        $this->form->items[$index]['impuesto_nombre'] = $producto->impuesto?->nombre;
+        $this->form->items[$index]['impuesto_porcentaje'] = $producto->impuesto?->porcentaje ?? 0;
+    }
+
+    /**
+     * Cada línea tiene su propio impuesto: al cambiarlo se actualizan el
+     * nombre y el porcentaje (null = producto exento).
+     */
+    private function actualizarImpuestoLinea(int $index, mixed $value): void
+    {
+        $impuesto = $value ? Impuesto::find($value) : null;
+
+        $this->form->items[$index]['impuesto_id'] = $impuesto?->id;
+        $this->form->items[$index]['impuesto_nombre'] = $impuesto?->nombre;
+        $this->form->items[$index]['impuesto_porcentaje'] = $impuesto?->porcentaje ?? 0;
     }
 
     public function guardarProductoExpress()

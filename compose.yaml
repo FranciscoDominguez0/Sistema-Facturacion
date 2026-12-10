@@ -27,6 +27,18 @@ services:
       - vigifact_network
       - npm_network # <--- Conectado a la red de Nginx Proxy Manager
 
+  # Buzón SMTP de desarrollo: captura los correos (facturas y reseteo de
+  # contraseña) sin enviarlos de verdad. Panel: http://127.0.0.1:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: vigifact_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - vigifact_network
+
   db:
     image: postgres:15-alpine
     container_name: vigifact_db

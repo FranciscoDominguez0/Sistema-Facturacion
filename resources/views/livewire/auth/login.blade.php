@@ -15,6 +15,14 @@
         
         <h2 class="text-2xl font-normal text-slate-800 mb-6">Iniciar sesión</h2>
 
+        <!-- Mensaje de estado (p. ej. contraseña restablecida correctamente) -->
+        @if (session('status'))
+            <div class="mb-5 bg-emerald-50 text-emerald-700 p-3 rounded flex items-start gap-2 border border-emerald-100 text-sm">
+                <span class="material-symbols-outlined shrink-0 text-emerald-500 text-base mt-0.5">check_circle</span>
+                <p class="opacity-90">{{ session('status') }}</p>
+            </div>
+        @endif
+
         <!-- Error Alert from Livewire -->
         @error('form.email')
             <div class="mb-5 bg-red-50 text-red-700 p-3 rounded flex items-start gap-2 border border-red-100 text-sm">

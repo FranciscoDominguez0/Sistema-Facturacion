@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Facturas;
 
+use App\Enums\EstadoFactura;
 use App\Models\Factura;
 use App\Services\FacturaService;
 use Illuminate\Support\Facades\Gate;
@@ -43,8 +44,17 @@ class FacturaIndex extends Component
     {
         $factura = Factura::with('cliente')->findOrFail($facturaId);
 
-        if (! app(FacturaService::class)->enviarPorCorreo($factura)) {
+        if (! $factura->cliente?->email) {
             $this->dispatch('toast', message: 'El cliente no tiene correo electrónico registrado.', type: 'error');
+
+            return;
+        }
+
+        try {
+            app(FacturaService::class)->enviarPorCorreo($factura);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('toast', message: 'No se pudo enviar el correo. Revisa la configuración SMTP (MAIL_*) en el .env.', type: 'error');
 
             return;
         }
@@ -87,9 +97,9 @@ class FacturaIndex extends Component
     public function marcarComoPagada($facturaId, FacturaService $facturaService)
     {
         $factura = Factura::findOrFail($facturaId);
-        
+
         try {
-            $facturaService->cambiarEstado($factura, \App\Enums\EstadoFactura::PAGADA);
+            $facturaService->cambiarEstado($factura, EstadoFactura::PAGADA);
             $this->dispatch('toast', message: 'Factura marcada como pagada.', type: 'success');
         } catch (\DomainException $e) {
             $this->dispatch('toast', message: $e->getMessage(), type: 'error');

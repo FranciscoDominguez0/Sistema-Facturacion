@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    /*
+    |----------------------------------------------------------------------
+    | Browsershot (generación de PDF de facturas)
+    |----------------------------------------------------------------------
+    | En Docker las rutas se resuelven solas con las variables de Puppeteer.
+    | En local (Windows/macOS) se pueden indicar aquí las rutas a Chrome/Node.
+    */
+    'browsershot' => [
+        'chrome_path' => env('BROWSERSHOT_CHROME_PATH'),
+        'node_binary' => env('BROWSERSHOT_NODE_BINARY'),
+        'npm_binary' => env('BROWSERSHOT_NPM_BINARY'),
+    ],
+
 ];

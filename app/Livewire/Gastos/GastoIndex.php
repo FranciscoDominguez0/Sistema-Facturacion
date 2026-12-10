@@ -54,8 +54,8 @@ class GastoIndex extends Component
         $gastos = Gasto::with('registradoPor')
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('concepto', 'ilike', '%'.$this->escapeLike($this->search).'%')
-                        ->orWhere('categoria', 'ilike', '%'.$this->escapeLike($this->search).'%');
+                    $q->whereLike('concepto', '%'.$this->escapeLike($this->search).'%')
+                        ->orWhereLike('categoria', '%'.$this->escapeLike($this->search).'%');
                 });
             })
             ->recientes()

@@ -48,7 +48,19 @@ DB_PORT=5432
 DB_DATABASE=Sistema-Facturacion
 DB_USERNAME=postgres
 DB_PASSWORD=tu_contraseña_super_segura
+
+# Correo saliente (facturas al cliente y recuperación de contraseña)
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.tudominio.com
+MAIL_PORT=587
+MAIL_USERNAME=no-reply@tudominio.com
+MAIL_PASSWORD=tu_password_smtp
+MAIL_FROM_ADDRESS=no-reply@tudominio.com
+MAIL_FROM_NAME="${APP_NAME}"
 ```
+
+> [!IMPORTANT]
+> Sin un SMTP válido, los correos de factura y de reseteo de contraseña no salen. El servicio `mailpit` de `compose.yaml` es solo para desarrollo (captura correos en `http://127.0.0.1:8025`); en producción usa el SMTP real y no lo necesitas.
 
 ---
 
@@ -119,13 +131,13 @@ docker compose exec app php artisan optimize
 
 ## 6. Configurar Nginx Proxy Manager / Dominio
 
-Como usas **Nginx Proxy Manager (NPM)** con interfaz gráfica, la configuración es muy sencilla porque NPM actúa como intermediario HTTP, no como FastCGI. Por esta razón, hemos restaurado el contenedor Nginx interno en el puerto **8088**.
+Como usas **Nginx Proxy Manager (NPM)** con interfaz gráfica, la configuración es muy sencilla porque NPM actúa como intermediario HTTP. La aplicación corre con **Apache** dentro del contenedor y escucha en el puerto **80**; el `compose.yaml` no publica ese puerto en el host, NPM llega al contenedor por la red `npm_network`.
 
 En tu Nginx Proxy Manager, configura tu dominio así:
 
 - **Scheme:** `http`
-- **Forward Hostname / IP:** La IP de tu servidor (ej: `192.168.110.109`)
-- **Forward Port:** `8088`
+- **Forward Hostname / IP:** `vigifact_app` (nombre del contenedor) o la IP del servidor
+- **Forward Port:** `80`
 
 > [!IMPORTANT]
 > Recuerda ir a la pestaña **SSL** en tu Nginx Proxy Manager, seleccionar "Request a new SSL Certificate" y activar "Force SSL". Puppeteer y muchas funciones web modernas requieren HTTPS para funcionar correctamente.

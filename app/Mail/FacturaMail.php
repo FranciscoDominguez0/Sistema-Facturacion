@@ -2,9 +2,8 @@
 
 namespace App\Mail;
 
-use App\Models\Empresa;
 use App\Models\Factura;
-
+use App\Services\FacturaPdfService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -38,12 +37,22 @@ class FacturaMail extends Mailable
     /**
      * Adjunta el PDF de la factura generado en memoria.
      *
+     * Si la generación del PDF falla (por ejemplo, Chromium no está
+     * disponible), el correo se envía igualmente sin adjunto y el error
+     * queda registrado en el log en lugar de impedir el envío.
+     *
      * @return array<int, Attachment>
      */
     public function attachments(): array
     {
-        $pdfService = app(\App\Services\FacturaPdfService::class);
-        $pdfBinary = $pdfService->generarPdfBinario($this->factura);
+        try {
+            $pdfBinary = app(FacturaPdfService::class)
+                ->generarPdfBinario($this->factura);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
 
         return [
             Attachment::fromData(fn () => $pdfBinary, 'factura-'.$this->factura->numero_factura.'.pdf')
