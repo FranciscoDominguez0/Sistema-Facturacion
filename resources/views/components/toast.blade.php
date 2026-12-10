@@ -7,6 +7,7 @@
             show: false, 
             message: '', 
             type: 'success',
+            timer: null,
             init() {
                 @if(session()->has('success'))
                     this.showToast('{{ addslashes(session('success')) }}', 'success');
@@ -18,10 +19,15 @@
                 this.message = msg;
                 this.type = t;
                 this.show = true;
-                setTimeout(() => this.show = false, 4000);
+                // Cancela el temporizador del toast anterior: si no, un toast
+                // previo puede ocultar el nuevo casi al instante.
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.show = false, 4000);
             }
          }"
          @toast.window="showToast($event.detail.message, $event.detail.type)"
+         role="status"
+         aria-live="polite"
          x-show="show"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0 -translate-y-8 scale-95"

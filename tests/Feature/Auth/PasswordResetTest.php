@@ -5,7 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -63,6 +63,30 @@ class PasswordResetTest extends TestCase
             ->assertSet('status', 'Si el correo existe en nuestro sistema, te hemos enviado un enlace para restablecer la contraseña.');
 
         Notification::assertNothingSent();
+    }
+
+    /**
+     * El correo de recuperación usa la vista propia de VigiFact, no la de
+     * Laravel por defecto.
+     */
+    public function test_el_correo_de_recuperacion_usa_la_vista_personalizada(): void
+    {
+        $user = User::factory()->create();
+
+        $mail = (new ResetPasswordNotification('token-de-prueba'))->toMail($user);
+
+        $this->assertSame('mail.reset-password', $mail->view);
+        $this->assertSame('Restablece tu contraseña · VigiFact', $mail->subject);
+
+        $html = view('mail.reset-password', [
+            'url' => 'http://localhost/reset-password/token-de-prueba?email='.urlencode($user->email),
+            'nombre' => $user->name,
+            'expira' => 60,
+        ])->render();
+
+        $this->assertStringContainsString('VigiFact', $html);
+        $this->assertStringContainsString('Restablecer contraseña', $html);
+        $this->assertStringContainsString('caduca en 60 minutos', $html);
     }
 
     /**
