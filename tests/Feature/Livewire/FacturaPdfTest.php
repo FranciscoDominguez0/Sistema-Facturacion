@@ -72,7 +72,7 @@ class FacturaPdfTest extends TestCase
             ->call('enviarPorCorreo')
             ->assertDispatched('toast');
 
-        Mail::assertSent(FacturaMail::class, function (FacturaMail $mail) use ($factura) {
+        Mail::assertQueued(FacturaMail::class, function (FacturaMail $mail) use ($factura) {
             return $mail->factura->id === $factura->id
                 && $mail->hasTo($factura->cliente->email);
         });
@@ -95,7 +95,7 @@ class FacturaPdfTest extends TestCase
             ->call('enviarPorCorreo')
             ->assertDispatched('toast', type: 'error');
 
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     // =====================================================================

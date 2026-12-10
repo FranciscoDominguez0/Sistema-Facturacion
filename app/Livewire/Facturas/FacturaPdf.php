@@ -34,7 +34,7 @@ class FacturaPdf extends Component
             return;
         }
 
-        $this->dispatch('toast', message: 'Factura enviada a '.$this->factura->cliente->email.'.', type: 'success');
+        $this->dispatch('toast', message: 'Factura programada para envío a '.$this->factura->cliente->email.'.', type: 'success');
     }
 
     public function render()

@@ -75,6 +75,8 @@ docker compose up -d --build
 ```
 *Nota: La primera vez tardará un par de minutos mientras descarga las imágenes de Linux y compila las dependencias.*
 
+Esto levanta la aplicación, la base de datos y el **worker de colas** (`vigifact_worker`), que envía en segundo plano los correos de facturas y de restablecimiento de contraseña. Si el worker no está corriendo, esos correos quedan pendientes en la tabla `jobs`.
+
 ---
 
 ## 4. Instalar Dependencias y Compilar (Primer Uso)
@@ -147,6 +149,7 @@ En tu Nginx Proxy Manager, configura tu dominio así:
 ## 📝 Resumen de Mantenimiento
 
 - **Ver logs del sistema:** `docker compose logs -f`
+- **Ver logs del worker de correos:** `docker compose logs -f worker`
 - **Apagar el sistema:** `docker compose down`
 - **Reiniciar el sistema:** `docker compose restart`
 - **Actualizar el sistema (después de un git pull):**

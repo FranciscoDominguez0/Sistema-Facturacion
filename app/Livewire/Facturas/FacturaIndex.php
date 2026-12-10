@@ -59,7 +59,7 @@ class FacturaIndex extends Component
             return;
         }
 
-        $this->dispatch('toast', message: 'Factura '.$factura->numero_factura.' enviada a '.$factura->cliente->email.'.', type: 'success');
+        $this->dispatch('toast', message: 'Factura '.$factura->numero_factura.' programada para envío a '.$factura->cliente->email.'.', type: 'success');
     }
 
     public function confirmarEliminacion($facturaId)

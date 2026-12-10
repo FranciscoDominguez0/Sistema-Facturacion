@@ -1,22 +1,26 @@
+# Variables compartidas por la app y el worker de colas.
+x-app-environment: &app-environment
+  - TZ=America/Panama
+  - APP_TIMEZONE=${APP_TIMEZONE:-America/Panama}
+  - DB_TIMEZONE=${DB_TIMEZONE:-America/Panama}
+  - DB_CONNECTION=pgsql
+  - DB_HOST=db
+  - DB_PORT=5432
+  - DB_DATABASE=${DB_DATABASE:-Sistema-Facturacion}
+  - DB_USERNAME=${DB_USERNAME:-postgres}
+  - DB_PASSWORD=${DB_PASSWORD:-12345678}
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    image: vigifact-app
     container_name: vigifact_app
     restart: unless-stopped
     working_dir: /var/www/html
     # Se elimina "ports", Nginx PM enrutará el tráfico internamente por el puerto 80
-    environment:
-      - TZ=America/Panama
-      - APP_TIMEZONE=${APP_TIMEZONE:-America/Panama}
-      - DB_TIMEZONE=${DB_TIMEZONE:-America/Panama}
-      - DB_CONNECTION=pgsql
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_DATABASE=${DB_DATABASE:-Sistema-Facturacion}
-      - DB_USERNAME=${DB_USERNAME:-postgres}
-      - DB_PASSWORD=${DB_PASSWORD:-12345678}
+    environment: *app-environment
     volumes:
       - ./:/var/www/html
       - vigifact_storage:/var/www/html/storage
@@ -26,6 +30,27 @@ services:
     networks:
       - vigifact_network
       - npm_network # <--- Conectado a la red de Nginx Proxy Manager
+
+  # Worker de colas: envía en segundo plano las facturas por correo y los
+  # enlaces de restablecimiento de contraseña, para que la UI responda al instante.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vigifact-app
+    container_name: vigifact_worker
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan queue:work --sleep=3 --tries=3 --timeout=120
+    environment: *app-environment
+    volumes:
+      - ./:/var/www/html
+      - vigifact_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - vigifact_network
 
   # Buzón SMTP de desarrollo: captura los correos (facturas y reseteo de
   # contraseña) sin enviarlos de verdad. Panel: http://127.0.0.1:8025

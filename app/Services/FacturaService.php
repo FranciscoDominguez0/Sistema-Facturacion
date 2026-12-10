@@ -167,9 +167,10 @@ class FacturaService
             return false;
         }
 
-        // Envío síncrono: el usuario recibe el resultado inmediatamente y no
-        // depende de que haya un worker de colas corriendo.
-        Mail::to($factura->cliente->email)->send(new FacturaMail($factura));
+        // Se encola: el PDF (Browsershot) y el SMTP se procesan en el worker,
+        // así la petición del usuario responde al instante y el toast sale ya.
+        Mail::to($factura->cliente->email)
+            ->queue((new FacturaMail($factura))->afterCommit());
 
         return true;
     }

@@ -32,7 +32,7 @@ class EnvioFacturaCorreoTest extends TestCase
         $resultado = app(FacturaService::class)->enviarPorCorreo($factura);
 
         $this->assertFalse($resultado);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     /**
@@ -49,7 +49,7 @@ class EnvioFacturaCorreoTest extends TestCase
         $resultado = app(FacturaService::class)->enviarPorCorreo($factura);
 
         $this->assertTrue($resultado);
-        Mail::assertSent(
+        Mail::assertQueued(
             FacturaMail::class,
             fn (FacturaMail $mail) => $mail->hasTo('cliente@example.com') && $mail->factura->is($factura)
         );

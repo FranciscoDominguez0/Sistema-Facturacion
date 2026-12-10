@@ -6,6 +6,7 @@ use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -77,6 +78,8 @@ class PasswordResetTest extends TestCase
 
         $this->assertSame('mail.reset-password', $mail->view);
         $this->assertSame('Restablece tu contraseña · VigiFact', $mail->subject);
+        // El correo se encola para no bloquear la pantalla de recuperación.
+        $this->assertInstanceOf(ShouldQueue::class, new ResetPasswordNotification('token-de-prueba'));
 
         $html = view('mail.reset-password', [
             'url' => 'http://localhost/reset-password/token-de-prueba?email='.urlencode($user->email),
