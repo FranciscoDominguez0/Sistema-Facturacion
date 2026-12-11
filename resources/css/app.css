@@ -131,3 +131,27 @@
 .stagger-1::after { animation-delay: 100ms; }
 .stagger-2::after { animation-delay: 200ms; }
 .stagger-3::after { animation-delay: 300ms; }
+
+/* Curvas cóncavas del enlace activo en el sidebar: fusionan la píldora clara
+   con el panel principal en escritorio, manteniendo la paleta del proyecto. */
+@media (min-width: 1024px) {
+    .sidebar-link-activo::before,
+    .sidebar-link-activo::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        width: 24px;
+        height: 24px;
+        pointer-events: none;
+    }
+
+    .sidebar-link-activo::before {
+        top: -24px;
+        background: radial-gradient(circle at 0 0, transparent 24px, #ffffff 24.5px);
+    }
+
+    .sidebar-link-activo::after {
+        bottom: -24px;
+        background: radial-gradient(circle at 0 100%, transparent 24px, #ffffff 24.5px);
+    }
+}

@@ -20,16 +20,16 @@ Uso: <x-sidebar-link href="{{ route('clientes') }}" icono="group" :secciones="['
 
     // Clases estáticas del estado inicial (las mismas que evalúa Alpine al navegar).
     $clasesEnlace = $activo
-        ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/10'
-        : 'text-white/70 hover:bg-white/10 hover:text-white';
+        ? 'sidebar-link-activo bg-white text-sovereign-blue rounded-full lg:rounded-r-none'
+        : 'text-white/75 hover:bg-white/10 hover:text-white rounded-full lg:mr-4';
 
     $clasesIcono = $activo
-        ? 'bg-white/20 text-white shadow-sm'
-        : 'bg-white/10 text-white/70 group-hover:bg-white/20 group-hover:text-white';
+        ? 'text-sovereign-blue'
+        : 'text-white/75 group-hover:text-white';
 
     $estiloIcono = $activo ? "font-variation-settings: 'FILL' 1;" : '';
 
-    $pesoEtiqueta = $activo ? 'font-bold' : 'font-medium';
+    $pesoEtiqueta = $activo ? 'font-semibold' : 'font-medium';
 
     // Condición Alpine: la URL actual coincide con alguna sección.
     $expresionActiva = '[' . collect($secciones)
@@ -40,38 +40,32 @@ Uso: <x-sidebar-link href="{{ route('clientes') }}" icono="group" :secciones="['
     // Objetos de clases condicionales: cada clase se agrega si la condición da true
     // y se QUITA si da false (aunque venga pintada en el HTML del servidor).
     $objetoClasesEnlace = "{
-        'bg-white/15': {$expresionActiva},
-        'text-white': {$expresionActiva},
-        'shadow-sm': {$expresionActiva},
-        'ring-1': {$expresionActiva},
-        'ring-white/10': {$expresionActiva},
-        'text-white/70': !({$expresionActiva}),
+        'sidebar-link-activo': {$expresionActiva},
+        'bg-white': {$expresionActiva},
+        'text-sovereign-blue': {$expresionActiva},
+        'lg:rounded-r-none': {$expresionActiva},
+        'text-white/75': !({$expresionActiva}),
         'hover:bg-white/10': !({$expresionActiva}),
         'hover:text-white': !({$expresionActiva}),
+        'lg:mr-4': !({$expresionActiva}),
     }";
 
     $objetoClasesIcono = "{
-        'bg-white/20': {$expresionActiva},
-        'text-white': {$expresionActiva},
-        'shadow-sm': {$expresionActiva},
-        'bg-white/10': !({$expresionActiva}),
-        'text-white/70': !({$expresionActiva}),
-        'group-hover:bg-white/20': !({$expresionActiva}),
+        'text-sovereign-blue': {$expresionActiva},
+        'text-white/75': !({$expresionActiva}),
         'group-hover:text-white': !({$expresionActiva}),
     }";
 
-    $objetoPesoEtiqueta = "{ 'font-bold': {$expresionActiva}, 'font-medium': !({$expresionActiva}) }";
+    $objetoPesoEtiqueta = "{ 'font-semibold': {$expresionActiva}, 'font-medium': !({$expresionActiva}) }";
 @endphp
 
 <a href="{{ $href }}" wire:navigate @click="currentPath = new URL($el.href).pathname; abierto = false"
     :class="{{ $objetoClasesEnlace }}" :aria-current="{{ $expresionActiva }} ? 'page' : null"
-    class="group relative flex items-center gap-3 pl-1.5 pr-4 py-1.5 rounded-full transition-all {{ $clasesEnlace }}"
+    class="group relative flex items-center gap-3.5 px-4 h-12 rounded-full {{ $clasesEnlace }}"
     @if ($activo) aria-current="page" @endif>
-    <div class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center transition-all {{ $clasesIcono }}"
-        :class="{{ $objetoClasesIcono }}">
-        <span class="material-symbols-outlined text-[20px]"
-            :style="{{ $expresionActiva }} ? 'font-variation-settings: \'FILL\' 1;' : ''" @if ($activo)
-            style="{{ $estiloIcono }}" @endif>{{ $icono }}</span>
-    </div>
+    <span class="material-symbols-outlined text-[21px] shrink-0 {{ $clasesIcono }}"
+        :class="{{ $objetoClasesIcono }}"
+        :style="{{ $expresionActiva }} ? 'font-variation-settings: \'FILL\' 1;' : ''" @if ($activo)
+        style="{{ $estiloIcono }}" @endif>{{ $icono }}</span>
     <span class="text-sm tracking-wide {{ $pesoEtiqueta }}" :class="{{ $objetoPesoEtiqueta }}">{{ $slot }}</span>
 </a>

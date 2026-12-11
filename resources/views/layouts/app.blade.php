@@ -85,11 +85,11 @@
             animation: subtleFadeIn 0.35s ease-out;
         }
 
-        /* Salida suave del contenido al navegar (SPA): sin blurs ni blancos */
+        /* Salida suave del contenido al navegar (SPA): sin parpadeos ni saltos */
         .page-transitioning {
-            opacity: 0.65 !important;
+            opacity: 0.78 !important;
             pointer-events: none;
-            transition: opacity 0.2s ease-out !important;
+            transition: opacity 0.15s ease-out !important;
         }
     </style>
 
@@ -118,23 +118,27 @@
         x-on:livewire:navigated.document="currentPath = window.location.pathname; abierto = false"
         x-on:abrir-sidebar.window="abierto = true" class="flex-shrink-0">
         <!-- Mobile sidebar backdrop: hermano del aside para que no tape sus enlaces -->
-        <div x-show="abierto" x-transition.opacity class="fixed inset-0 z-20 bg-slate-900/50 lg:hidden"
+        <div x-show="abierto" x-transition.opacity class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
             style="display: none;" @click="abierto = false"></div>
 
         <aside :class="abierto ? 'translate-x-0' : '-translate-x-full'"
-            class="bg-sovereign-blue text-white h-screen w-64 flex flex-col py-2 flex-shrink-0 shadow-xl z-30 fixed lg:relative lg:translate-x-0 transition-transform duration-300">
+            class="bg-sovereign-blue text-white h-screen w-64 flex flex-col flex-shrink-0 shadow-2xl lg:shadow-none z-40 fixed lg:relative lg:translate-x-0 transition-transform duration-300 ease-out">
             <!-- Header (Logo) -->
-            <div class="px-6 pb-6 pt-4 flex items-center justify-center gap-3">
-                <div class="h-10 w-10 bg-slate-900 rounded-full flex items-center justify-center text-white shadow-sm">
-                    <span class="material-symbols-outlined text-2xl">receipt_long</span>
-                </div>
-                <h1 class="text-2xl font-semibold text-white tracking-tight">
-                    Vigi<span class="font-light">Fact</span>
-                </h1>
+            <div class="px-6 pt-6 pb-5 flex items-center justify-between">
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-3 group focus:outline-none">
+                    <div class="h-9 w-9 rounded-xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-white transition-colors group-hover:bg-white/15">
+                        <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+                    </div>
+                    <h1 class="text-xl font-semibold text-white tracking-tight">
+                        Vigi<span class="font-light text-white/80">Fact</span>
+                    </h1>
+                </a>
             </div>
 
+            <div class="mx-6 h-px bg-white/10"></div>
+
             <!-- Navigation Menu -->
-            <nav class="flex-1 overflow-y-auto px-4 py-6 space-y-1.5 scrollbar-hide">
+            <nav class="flex-1 overflow-y-auto pl-4 pr-4 lg:pr-0 py-6 space-y-1.5 scrollbar-hide" aria-label="Menú principal">
                 <x-sidebar-link href="{{ route('dashboard') }}" icono="home"
                     :secciones="['/dashboard']">Inicio</x-sidebar-link>
 
@@ -159,8 +163,8 @@
                 @endcanany
 
                 @canany(['empresa.gestionar', 'usuarios.ver'])
-                    <div class="pt-4 pb-2 px-2">
-                        <div class="h-px w-full bg-white/10 rounded-full"></div>
+                    <div class="py-3 pl-2 pr-0 lg:pr-5">
+                        <div class="h-px w-full bg-white/10"></div>
                     </div>
 
                     <x-sidebar-link href="{{ route('settings.empresa') }}" icono="settings" :secciones="['/settings', '/usuarios', '/roles']">Configuración</x-sidebar-link>
@@ -172,12 +176,9 @@
                 <form method="POST" action="{{ route('logout') }}" class="w-full">
                     @csrf
                     <button type="submit"
-                        class="w-full group relative flex items-center gap-3 pl-1.5 pr-4 py-1.5 rounded-full transition-all hover:bg-white/5">
-                        <div
-                            class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-white/5 text-white/70 group-hover:bg-red-500 group-hover:text-white transition-colors">
-                            <span class="material-symbols-outlined text-[20px]">logout</span>
-                        </div>
-                        <span class="text-sm tracking-wide text-white/70 font-medium group-hover:text-red-400 transition-colors">Cerrar sesión</span>
+                        class="w-full group relative flex items-center gap-3.5 px-4 h-11 rounded-full transition-colors text-white/75 hover:bg-white/10 hover:text-red-300">
+                        <span class="material-symbols-outlined text-[20px] shrink-0 transition-colors">logout</span>
+                        <span class="text-sm tracking-wide font-medium">Cerrar sesión</span>
                     </button>
                 </form>
             </div>
@@ -192,11 +193,11 @@
     @endpersist
 
     <!-- Main Content Area Wrapper -->
-    <div class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50 lg:rounded-tl-[2rem]">
+    <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden bg-white lg:rounded-tl-[2rem]">
 
         <!-- TopNavBar -->
         <header
-            class="bg-white w-full h-16 border-b border-slate-200 flex justify-between items-center px-4 md:px-8 flex-shrink-0 z-10">
+            class="bg-white w-full h-16 border-b border-slate-200 flex justify-between items-center px-4 md:px-8 flex-shrink-0 z-20">
             <!-- Left: Menu Icon for collapse -->
             <button @click="$dispatch('abrir-sidebar')"
                 class="p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-full lg:hidden focus:outline-none">
@@ -254,7 +255,7 @@
         </header>
 
         <!-- Main Canvas Area -->
-        <main class="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-8">
+        <main class="flex-1 overflow-y-auto bg-white p-4 md:p-8">
             <div class="relative w-full">
                 @if ($mostrarSkeleton)
                     <!-- Skeleton del dashboard: se superpone al contenido real y se
@@ -312,38 +313,36 @@
                 }, 800);
             }
 
-            // Transición entre pantallas (navegación SPA con wire:navigate):
-            // salida suave al iniciar y entrada con fade-in-up al terminar.
-            document.addEventListener('livewire:navigate', function () {
-                var contenido = document.getElementById('actual-page-content');
-                if (contenido) contenido.classList.add('page-transitioning');
-            });
+            if (!window.__vigifactNavegacionLista) {
+                window.__vigifactNavegacionLista = true;
 
-            document.addEventListener('livewire:navigated', function () {
-                var contenido = document.getElementById('actual-page-content');
-                if (contenido) {
-                    contenido.classList.remove('page-transitioning');
-                    contenido.classList.add('animate-fade-in-up');
-                    setTimeout(function () {
-                        contenido.classList.remove('animate-fade-in-up');
-                    }, 400);
-                }
-                handleLoginSkeleton();
-            });
+                // Transición limpia entre pantallas (SPA): atenúa sutilmente mientras
+                // carga y muestra el contenido directo sin destellos ni saltos.
+                document.addEventListener('livewire:navigate', function () {
+                    var contenido = document.getElementById('actual-page-content');
+                    if (contenido) contenido.classList.add('page-transitioning');
+                });
 
-            document.addEventListener('DOMContentLoaded', function () {
-                var contenido = document.getElementById('actual-page-content');
-                if (contenido) contenido.classList.remove('page-transitioning');
-                handleLoginSkeleton();
-            });
-
-            // Al volver con el botón atrás (BFCache) no deben quedar estados residuales.
-            window.addEventListener('pageshow', function (e) {
-                if (e.persisted) {
+                document.addEventListener('livewire:navigated', function () {
                     var contenido = document.getElementById('actual-page-content');
                     if (contenido) contenido.classList.remove('page-transitioning');
-                }
-            });
+                    handleLoginSkeleton();
+                });
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    var contenido = document.getElementById('actual-page-content');
+                    if (contenido) contenido.classList.remove('page-transitioning');
+                    handleLoginSkeleton();
+                });
+
+                // Al volver con el botón atrás (BFCache) no deben quedar estados residuales.
+                window.addEventListener('pageshow', function (e) {
+                    if (e.persisted) {
+                        var contenido = document.getElementById('actual-page-content');
+                        if (contenido) contenido.classList.remove('page-transitioning');
+                    }
+                });
+            }
 
             // Primer ingreso tras el login vía navegación SPA: este script se
             // re-ejecuta después del swap, así que se intenta aquí también.
