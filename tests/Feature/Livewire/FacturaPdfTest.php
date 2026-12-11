@@ -146,6 +146,31 @@ class FacturaPdfTest extends TestCase
         }
     }
 
+    /**
+     * Si la empresa no tiene teléfono, correo o ubicación, no muestra valores
+     * de ejemplo por defecto en el pie de la factura.
+     */
+    public function test_el_pdf_no_muestra_datos_de_empresa_por_defecto_cuando_faltan(): void
+    {
+        $factura = $this->crearFacturaReal();
+        Empresa::first()->update([
+            'telefono' => null,
+            'email' => null,
+            'ubicacion' => null,
+        ]);
+
+        $usuario = User::factory()->create();
+        $usuario->givePermissionTo('facturas.ver');
+
+        $respuesta = $this->actingAs($usuario)
+            ->get(route('facturas.preview', $factura));
+
+        $respuesta->assertOk();
+        $respuesta->assertDontSee('123 4567 890');
+        $respuesta->assertDontSee('Company@website.com');
+        $respuesta->assertDontSee('123, Main Street, New York');
+    }
+
     // =====================================================================
     // Helpers
     // =====================================================================

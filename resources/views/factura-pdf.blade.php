@@ -352,33 +352,41 @@
 
         <!-- Contact Info -->
         <div class="flex-grow pb-6 px-8 pl-12 flex flex-col justify-end">
-            <h6 class="text-center text-[11px] font-black text-gray-800 uppercase tracking-widest mb-6">GRACIAS POR SU COMPRA</h6>
-            
-            <div class="flex justify-between items-center text-[10px] font-bold text-gray-700">
-                <!-- Phone -->
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" /></svg>
-                    </div>
-                    <span>{{ $empresa->telefono ?? '123 4567 890' }}</span>
-                </div>
-                
-                <!-- Email/Web -->
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
-                    </div>
-                    <span>{{ $empresa->email ?? 'Company@website.com' }}</span>
-                </div>
+            <h6 class="text-center text-[11px] font-black text-gray-800 uppercase tracking-widest {{ ($empresa->telefono || $empresa->email || $empresa->ubicacion) ? 'mb-6' : 'mb-2' }}">GRACIAS POR SU COMPRA</h6>
 
-                <!-- Address -->
-                <div class="flex items-center gap-2 max-w-[140px]">
-                    <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
-                    </div>
-                    <span class="leading-tight">{{ $empresa->ubicacion ?? '123, Main Street, New York' }}</span>
+            @if($empresa->telefono || $empresa->email || $empresa->ubicacion)
+                <div class="flex justify-center flex-wrap items-center gap-8 text-[10px] font-bold text-gray-700">
+                    @if($empresa->telefono)
+                        <!-- Phone -->
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" /></svg>
+                            </div>
+                            <span>{{ $empresa->telefono }}</span>
+                        </div>
+                    @endif
+
+                    @if($empresa->email)
+                        <!-- Email/Web -->
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
+                            </div>
+                            <span>{{ $empresa->email }}</span>
+                        </div>
+                    @endif
+
+                    @if($empresa->ubicacion)
+                        <!-- Address -->
+                        <div class="flex items-center gap-2 max-w-[180px]">
+                            <div class="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+                            </div>
+                            <span class="leading-tight">{{ $empresa->ubicacion }}</span>
+                        </div>
+                    @endif
                 </div>
-            </div>
+            @endif
         </div>
     </footer>
 
