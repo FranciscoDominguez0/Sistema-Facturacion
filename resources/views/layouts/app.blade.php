@@ -21,10 +21,8 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/img/favicon-512.png?v=3">
     <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=3">
 
-    <!-- Iconos: fuente autoalojada en /fonts (declarada en app.css). El preload
-         la pide en paralelo y el script evita ver las ligaduras como texto. -->
-    <link rel="preload" href="/fonts/material-symbols/material-symbols-outlined.woff2" as="font" type="font/woff2"
-        crossorigin>
+    <!-- Iconos: fuente autoalojada en /fonts (declarada en app.css con font-display: block).
+         El script oculta las ligaduras brevemente hasta que la fuente esté lista. -->
 
     <script>
         if (document.fonts) {
@@ -96,7 +94,7 @@
     <!-- Scripts -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
 
     <script>
         // Impide que el navegador restaure desde la caché una página autenticada
@@ -122,7 +120,7 @@
             style="display: none;" @click="abierto = false"></div>
 
         <aside :class="abierto ? 'translate-x-0' : '-translate-x-full'"
-            class="bg-sovereign-blue text-white h-screen w-64 flex flex-col flex-shrink-0 shadow-2xl lg:shadow-none z-40 fixed lg:relative lg:translate-x-0 transition-transform duration-300 ease-out">
+            class="bg-sovereign-blue text-white h-screen w-64 flex flex-col flex-shrink-0 shadow-2xl lg:shadow-none z-40 fixed inset-y-0 left-0 -translate-x-full lg:relative lg:translate-x-0 transition-transform duration-300 ease-out">
             <!-- Header (Logo) -->
             <div class="px-6 pt-6 pb-5 flex items-center justify-between">
                 <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-3 group focus:outline-none">
@@ -133,6 +131,10 @@
                         Vigi<span class="font-light text-white/80">Fact</span>
                     </h1>
                 </a>
+                <button type="button" @click="abierto = false" aria-label="Cerrar menú"
+                    class="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-full lg:hidden focus:outline-none">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
             </div>
 
             <div class="mx-6 h-px bg-white/10"></div>
@@ -199,8 +201,8 @@
         <header
             class="bg-white w-full h-16 border-b border-slate-200 flex justify-between items-center px-4 md:px-8 flex-shrink-0 z-20">
             <!-- Left: Menu Icon for collapse -->
-            <button @click="$dispatch('abrir-sidebar')"
-                class="p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-full lg:hidden focus:outline-none">
+            <button type="button" onclick="window.dispatchEvent(new CustomEvent('abrir-sidebar'))" aria-label="Abrir menú"
+                class="p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-full lg:hidden focus:outline-none shrink-0">
                 <span class="material-symbols-outlined">menu</span>
             </button>
             <div class="flex-1 flex items-center ml-4 lg:ml-0 overflow-x-auto scrollbar-hide">

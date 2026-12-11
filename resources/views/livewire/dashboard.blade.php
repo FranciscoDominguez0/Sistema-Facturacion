@@ -136,7 +136,7 @@
             </div>
 
             <div class="mt-2 relative h-64 w-full" wire:ignore>
-              <div id="chart"></div>
+              <div id="chart" class="w-full"></div>
             </div>
 
           </div>
@@ -413,6 +413,9 @@
     });
 
     const iniciarGraficas = () => {
+        if (!document.querySelector('#chart')) {
+            return;
+        }
         if (!window.dashboardCharts) {
             setTimeout(iniciarGraficas, 100);
             return;
@@ -420,16 +423,18 @@
         window.dashboardCharts.iniciar(obtenerDatos());
     };
 
+    window.__dashboardIniciarGraficas = iniciarGraficas;
     iniciarGraficas();
 
-    // Redibuja tras cada actualización de Livewire (filtros, etc.). El hook se
-    // registra una sola vez: este script se re-ejecuta en cada navegación al
-    // dashboard y, si se acumularan, cada commit dibujaría las gráficas varias
-    // veces al mismo tiempo (crea/destruye en paralelo → mediciones con NaN).
+    // Redibuja tras cada actualización del componente Dashboard (filtros, etc.).
+    // Se registra una sola vez apuntando a la instancia activa más reciente.
     if (!window.__dashboardHookRegistrado) {
         window.__dashboardHookRegistrado = true;
-        Livewire.hook('commit', ({ succeed }) => {
-            succeed(() => iniciarGraficas());
+        Livewire.hook('commit', ({ component, succeed }) => {
+            if (component.name !== 'dashboard') {
+                return;
+            }
+            succeed(() => window.__dashboardIniciarGraficas?.());
         });
     }
 </script>

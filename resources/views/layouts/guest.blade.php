@@ -13,9 +13,8 @@
         <link rel="icon" type="image/png" sizes="512x512" href="/img/favicon-512.png?v=3">
         <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=3">
 
-        <!-- Iconos: fuente autoalojada en /fonts (declarada en app.css). El preload
-             la pide en paralelo y el script evita ver las ligaduras como texto. -->
-        <link rel="preload" href="/fonts/material-symbols/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
+        <!-- Iconos: fuente autoalojada en /fonts (declarada en app.css con font-display: block).
+             El script oculta las ligaduras brevemente hasta que la fuente esté lista. -->
 
         <script>
             if (document.fonts) {

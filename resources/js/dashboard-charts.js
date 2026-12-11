@@ -4,6 +4,7 @@
 let graficos = [];
 let intentosSinApexCharts = 0;
 let generacion = 0;
+let timerResize = null;
 const reintentosPorContenedor = new Map();
 const MAX_REINTENTOS_POR_CONTENEDOR = 10;
 
@@ -14,9 +15,10 @@ const opcionesSparkline = {
         width: '100%',
         sparkline: { enabled: true },
         animations: { enabled: false },
-        // Evita que ApexCharts se redibuje solo con el ResizeObserver del padre:
-        // cada cambio de layout dispara update() y puede medir ancho 0 (NaN).
+        // Evita que ApexCharts redibuje por su cuenta sobre nodos desconectados
+        // o durante transiciones de layout (causa mediciones con ancho NaN).
         redrawOnParentResize: false,
+        redrawOnWindowResize: false,
     },
     stroke: { curve: 'smooth', width: 2 },
     fill: {
@@ -40,6 +42,7 @@ const opcionesPrincipal = {
         toolbar: { show: false },
         zoom: { enabled: false },
         redrawOnParentResize: false,
+        redrawOnWindowResize: false,
     },
     stroke: { curve: 'smooth', width: [3, 2], dashArray: [0, 5] },
     fill: {
@@ -74,6 +77,23 @@ const opcionesPrincipal = {
 };
 
 /**
+ * Destruye todas las instancias activas y cancela reintentos pendientes.
+ */
+export function destruir() {
+    generacion++;
+    reintentosPorContenedor.clear();
+
+    graficos.forEach((grafico) => {
+        try {
+            grafico.destroy();
+        } catch (_) {
+            // Si el SVG aún no terminó de montarse al navegar, ignorar la limpieza parcial.
+        }
+    });
+    graficos = [];
+}
+
+/**
  * Dibuja las gráficas con los datos recibidos.
  * Destruye las instancias previas para poder redibujar al cambiar filtros.
  */
@@ -88,12 +108,8 @@ export function iniciar(datos) {
     }
 
     intentosSinApexCharts = 0;
-    graficos.forEach((grafico) => grafico.destroy());
-    graficos = [];
+    destruir();
 
-    // Marca esta pasada de dibujado: los reintentos de pasadas anteriores
-    // quedan obsoletos y no deben crear gráficas duplicadas.
-    generacion++;
     const generacionActual = generacion;
 
     const sparklines = [
@@ -122,37 +138,42 @@ export function iniciar(datos) {
 }
 
 function crearGrafico(selector, opciones, generacionActual) {
-    const elemento = document.querySelector(selector);
-    if (!elemento) {
+    if (generacion !== generacionActual) {
         return;
     }
 
-    // Si el contenedor aún no tiene ancho (layout en progreso o pestaña oculta),
-    // esperar a que lo tenga: ApexCharts dibuja con ancho 0 (NaN) e inunda la
-    // consola de errores. Se abandona tras varios intentos para no quedarse
-    // reintentando con un contenedor que nunca será visible.
-    if (elemento.clientWidth === 0) {
-        const intento = (reintentosPorContenedor.get(selector) ?? 0) + 1;
-        if (intento > MAX_REINTENTOS_POR_CONTENEDOR) {
-            reintentosPorContenedor.delete(selector);
+    const elemento = document.querySelector(selector);
+    if (!elemento || !elemento.isConnected) {
+        return;
+    }
+
+    requestAnimationFrame(() => {
+        if (generacion !== generacionActual || !elemento.isConnected) {
             return;
         }
-        reintentosPorContenedor.set(selector, intento);
-        setTimeout(() => {
-            // Solo se dibuja si esta pasada sigue siendo la última: los reintentos
-            // de un filtrado anterior no deben crear gráficas duplicadas.
-            if (generacion === generacionActual) {
-                crearGrafico(selector, opciones, generacionActual);
-            }
-        }, 200);
-        return;
-    }
-    reintentosPorContenedor.delete(selector);
 
-    // render() devuelve una Promise: se guarda la instancia para poder destruirla.
-    const grafico = new ApexCharts(elemento, opciones);
-    graficos.push(grafico);
-    grafico.render();
+        const ancho = elemento.getBoundingClientRect().width;
+        if (elemento.offsetParent === null || elemento.clientWidth <= 0 || !Number.isFinite(ancho) || ancho <= 0) {
+            const intento = (reintentosPorContenedor.get(selector) ?? 0) + 1;
+            if (intento > MAX_REINTENTOS_POR_CONTENEDOR) {
+                reintentosPorContenedor.delete(selector);
+                return;
+            }
+            reintentosPorContenedor.set(selector, intento);
+            setTimeout(() => {
+                if (generacion === generacionActual) {
+                    crearGrafico(selector, opciones, generacionActual);
+                }
+            }, 200);
+            return;
+        }
+
+        reintentosPorContenedor.delete(selector);
+
+        const grafico = new ApexCharts(elemento, opciones);
+        graficos.push(grafico);
+        grafico.render();
+    });
 }
 
 function mostrarMensajeSinLibreria() {
@@ -162,4 +183,23 @@ function mostrarMensajeSinLibreria() {
     }
 }
 
-window.dashboardCharts = { iniciar };
+if (!window.__dashboardChartsListeners) {
+    window.__dashboardChartsListeners = true;
+
+    // Al salir del dashboard en navegación SPA, destruir instancias antes de
+    // que Livewire desmonte los contenedores del DOM.
+    document.addEventListener('livewire:navigate', destruir);
+
+    // Redibujar solo si el dashboard sigue visible y con ancho real.
+    window.addEventListener('resize', () => {
+        clearTimeout(timerResize);
+        timerResize = setTimeout(() => {
+            const contenedor = document.querySelector('#chart');
+            if (contenedor && contenedor.isConnected && contenedor.clientWidth > 0 && window.__dashboardIniciarGraficas) {
+                window.__dashboardIniciarGraficas();
+            }
+        }, 200);
+    });
+}
+
+window.dashboardCharts = { iniciar, destruir };
